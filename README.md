@@ -7,6 +7,8 @@ A free practice app for children about to start Primary 1. They pick a stall, ch
 - A parent sets the coins and notes in the wallet. The child can only spend what is there.
 - Food that costs more than the money left turns grey.
 - Each stall has its own tray. Paying works out the change and puts it back in the wallet.
+- At the pay step the child taps their own coins and notes to hand them over. Nothing is pre-selected.
+- A Save button puts what is left in the wallet into a savings total, shown as "Saved so far". A grown-up can reset it.
 - Read-aloud buttons help children who cannot read every word yet.
 - A "Menus" tab lists every stall at a glance.
 - Parents can use their own school's menu by typing it, pasting it or loading a text file.
