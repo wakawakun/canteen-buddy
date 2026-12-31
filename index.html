@@ -69,6 +69,8 @@ button:disabled{cursor:not-allowed}
 .pc{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:6px 12px;min-height:56px;font:700 18px var(--font-display);font-variant-numeric:tabular-nums}
 button.pc{border-width:2px;border-color:var(--primary)}
 button.pc:disabled{opacity:.35;border-color:var(--line)}
+.savedline{margin-top:8px;font-weight:700}
+.savebtn{margin-top:8px;width:100%}
 .rline{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
 .msg{border-radius:12px;padding:10px 12px;background:var(--okbg);border:1px solid var(--ok)}
 .msg.warn{background:var(--badbg);border-color:var(--bad)}
@@ -389,6 +391,7 @@ details.allmenus>summary{cursor:pointer;font:600 22px var(--font-display);paddin
   if (!plan.trays || typeof plan.trays !== 'object') plan.trays = {};
   if (!Array.isArray(plan.bought)) plan.bought = [];
   if (!plan.tips || typeof plan.tips !== 'object') plan.tips = {};
+  plan.saved = Math.max(0, Math.min(99999999, Math.round(Number(plan.saved)) || 0));
   if (!MENUS.some(function(m){ return m.id === plan.stall; })) { plan.stall = ''; }
   if ((plan.step === 'food' || plan.step === 'pay') && !plan.stall) plan.step = 'stall';
   if (plan.step === 'pay' && !Object.keys(plan.trays[plan.stall] || {}).length) plan.step = 'food';
@@ -440,6 +443,13 @@ details.allmenus>summary{cursor:pointer;font:600 22px var(--font-display);paddin
   function trayTotal(id){ var t = plan.trays[id] || {}; return Object.keys(t).reduce(function(s, k){ return s + t[k].q * t[k].p; }, 0); }
   function pendingTotal(){ return MENUS.reduce(function(s, m){ return s + trayTotal(m.id); }, 0); }
   function remaining(){ return walletTotal() - pendingTotal(); }
+  function saveMoney(){
+    var t = walletTotal();
+    if (!t || pendingTotal() > 0) return;
+    plan.saved = (plan.saved || 0) + t;
+    DEN.forEach(function(d){ plan.wallet[d] = 0; });
+    give = null; notice = null; save();
+  }
   function sumPieces(o){ return DEN.reduce(function(t, d){ return t + d * (o[d] || 0); }, 0); }
 
   function addItem(stallId, itemKey, name, opt){
@@ -535,6 +545,8 @@ details.allmenus>summary{cursor:pointer;font:600 22px var(--font-display);paddin
       h('div', {class:'wrow'}, h('span', {class:'wl'}, 'My money'), h('b', {class:'wtot'}, money(total))),
       pcs.length ? h('div', {class:'pcs'}, pcs) : h('div', {class:'msg warn'}, 'Your wallet is empty. Ask a grown-up to put money in it.'),
       pend > 0 ? h('div', {class:'rline'}, h('span', {class:'muted'}, 'Left after my trays'), h('b', null, money(total - pend))) : null,
+      (plan.saved || 0) > 0 ? h('div', {class:'rline savedline'}, h('span', null, h('span', {'aria-hidden':'true'}, '🐷 '), 'Saved so far'), h('b', null, money(plan.saved))) : null,
+      total > 0 && pend === 0 ? h('button', {class:'btn savebtn', type:'button', onclick:saveMoney}, '🐷 Save what is left · ' + money(total)) : null,
       notice ? h('div', {class:'msg warn', role:'status'}, notice) : null);
   }
 
@@ -917,6 +929,10 @@ details.allmenus>summary{cursor:pointer;font:600 22px var(--font-display);paddin
         h('div', {class:'wgrid'}, slots),
         h('div', {class:'rtot'}, h('span', null, 'In the wallet'), h('span', null, money(walletTotal()))),
         h('div', {class:'btnrow'}, h('button', {class:'btn', type:'button', onclick:function(){ DEN.forEach(function(d){ plan.wallet[d] = 0; }); give = null; save(); }}, 'Empty the wallet'))),
+      h('div', {class:'pcard'}, h('h3', null, 'Saved money'),
+        h('p', {class:'sub'}, 'Money your child has saved instead of spending. It is kept apart from the wallet.'),
+        h('div', {class:'rtot'}, h('span', null, 'Saved so far'), h('span', null, money(plan.saved || 0))),
+        h('div', {class:'btnrow'}, h('button', {class:'btn', type:'button', disabled:!(plan.saved > 0), onclick:function(){ plan.saved = 0; save(); }}, 'Reset savings to $0'))),
       menuPanel(),
       challengePanel(),
       h('div', {class:'pcard'},
